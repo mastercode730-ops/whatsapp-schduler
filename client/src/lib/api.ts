@@ -1,3 +1,19 @@
+const TOKEN_KEY = 'pulsewa_auth_token';
+
+export function getAuthToken(): string {
+  return localStorage.getItem(TOKEN_KEY) || '';
+}
+
+export function setAuthToken(token: string) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: () => void) {
+  unauthorizedHandler = fn;
+}
+
 export function resolveAppUrl(path: string): string {
   if (!path) return '';
   if (/^https?:\/\//i.test(path)) return path;
@@ -6,11 +22,27 @@ export function resolveAppUrl(path: string): string {
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {};
+  if (!(options?.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
   const res = await fetch(resolveAppUrl(url), {
-    headers: options?.body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
     ...options,
+    headers: {
+      ...headers,
+      ...(options?.headers as Record<string, string> | undefined),
+    },
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && !url.includes('/api/auth/login')) {
+    setAuthToken('');
+    if (unauthorizedHandler) unauthorizedHandler();
+  }
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
   }
@@ -18,6 +50,15 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  // Auth
+  login: (username: string, password: string) =>
+    request<{ token: string; user: import('../types').AuthUser }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+  getMe: () => request<{ user: import('../types').AuthUser }>('/api/auth/me'),
+  logout: () => request<{ success: boolean }>('/api/auth/logout', { method: 'POST' }),
+
   // Dashboard
   getDashboard: () => request<import('../types').DashboardData>('/api/dashboard'),
 

@@ -25,7 +25,7 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
   const [selectedWorkspaceFile, setSelectedWorkspaceFile] = useState<string>('');
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<any>(null);
-  const [duplicateMode, setDuplicateMode] = useState<'update' | 'skip'>('update');
+  const [duplicateMode, setDuplicateMode] = useState<'skip' | 'update'>('skip');
   const [defaultTag, setDefaultTag] = useState('');
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -271,8 +271,8 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
                         onChange={(e) => setDuplicateMode(e.target.value as any)}
                         className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-medium"
                       >
+                        <option value="skip">Duplicates: Skip smoothly (Recommended)</option>
                         <option value="update">Duplicates: Update existing</option>
-                        <option value="skip">Duplicates: Skip existing</option>
                       </select>
                       <input
                         type="text"

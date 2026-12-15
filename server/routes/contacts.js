@@ -189,7 +189,7 @@ router.post('/import-workspace-excel', (req, res) => {
     }
     const summary = importExcelFile(fullPath, {
       sheetName,
-      duplicateMode: duplicateMode || 'update',
+      duplicateMode: duplicateMode || 'skip',
       defaultTag: defaultTag || '',
     });
     res.json({ success: true, summary });
@@ -221,7 +221,7 @@ router.post('/import', excelUpload.single('file'), (req, res) => {
   try {
     const summary = importExcelFile(req.file.path, {
       sheetName: req.body?.sheetName,
-      duplicateMode: req.body?.duplicateMode || 'update',
+      duplicateMode: req.body?.duplicateMode || 'skip',
       defaultTag: req.body?.defaultTag || '',
     });
     res.json({ success: true, summary });
@@ -261,6 +261,17 @@ router.post('/', (req, res) => {
   const normalized = normalizePhone(body.phone, defaultCC);
   if (!normalized) {
     return res.status(400).json({ error: 'Please enter a valid 10-15 digit WhatsApp phone number.' });
+  }
+
+  // Smoothly skip if this phone number is already in the system
+  const existing = db.prepare('SELECT * FROM contacts WHERE phone = ?').get(normalized);
+  if (existing) {
+    return res.status(200).json({
+      ...existing,
+      skipped: true,
+      duplicate: true,
+      message: `Phone number ${normalized} is already in your directory — smoothly skipped.`,
+    });
   }
 
   try {

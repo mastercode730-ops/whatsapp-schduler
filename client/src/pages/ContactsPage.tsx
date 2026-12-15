@@ -13,7 +13,7 @@ import {
   CheckCircle2,
   XCircle,
 } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, getAuthToken } from '../lib/api';
 import { Contact, ContactFacets } from '../types';
 import { ContactModal } from '../components/ContactModal';
 
@@ -42,6 +42,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onOpenImport, refres
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
+  const [notice, setNotice] = useState('');
 
   const loadContacts = useCallback(async () => {
     setLoading(true);
@@ -80,9 +81,16 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onOpenImport, refres
   const handleSaveContact = async (payload: Partial<Contact>) => {
     if (editingContact) {
       await api.updateContact(editingContact.id, payload);
+      setNotice('Contact updated successfully.');
     } else {
-      await api.createContact(payload);
+      const res: any = await api.createContact(payload);
+      if (res?.skipped) {
+        setNotice(res.message || 'Contact already exists — smoothly skipped.');
+      } else {
+        setNotice('Contact added successfully.');
+      }
     }
+    setTimeout(() => setNotice(''), 4500);
     loadContacts();
     loadFacets();
   };
@@ -126,6 +134,8 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onOpenImport, refres
     if (assembly) qs.set('assembly', assembly);
     if (wing) qs.set('wing', wing);
     if (status) qs.set('status', status);
+    const token = getAuthToken();
+    if (token) qs.set('token', token);
     return `./api/contacts/export?${qs.toString()}`;
   };
 
@@ -190,6 +200,16 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onOpenImport, refres
           </button>
         </div>
       </div>
+
+      {/* Smooth notification banner (e.g. duplicate skipped) */}
+      {notice && (
+        <div className="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center justify-between">
+          <span>{notice}</span>
+          <button onClick={() => setNotice('')} className="text-emerald-600 hover:text-emerald-900 font-bold">
+            ×
+          </button>
+        </div>
+      )}
 
       {/* Search & Multi-Facet Filters */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-3">

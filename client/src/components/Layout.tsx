@@ -7,14 +7,18 @@ import {
   Settings,
   MessageSquareText,
   Activity,
+  LogOut,
+  ShieldCheck,
 } from 'lucide-react';
-import { NavTab } from '../types';
+import { AuthUser, NavTab } from '../types';
 
 interface LayoutProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
   workerRunning: boolean;
   provider: string;
+  user: AuthUser;
+  onLogout: () => void;
   children: React.ReactNode;
 }
 
@@ -31,6 +35,8 @@ export const Layout: React.FC<LayoutProps> = ({
   onTabChange,
   workerRunning,
   provider,
+  user,
+  onLogout,
   children,
 }) => {
   const providerLabel =
@@ -109,6 +115,23 @@ export const Layout: React.FC<LayoutProps> = ({
               <span className="text-slate-400">Gateway</span>
               <span className="font-medium text-slate-200">{providerLabel}</span>
             </div>
+          </div>
+
+          <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-white truncate">{user.username}</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 flex items-center gap-1 mt-0.5">
+                <ShieldCheck className="w-3 h-3" />
+                {user.role}
+              </div>
+            </div>
+            <button
+              onClick={onLogout}
+              className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors"
+              title="Sign Out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </aside>

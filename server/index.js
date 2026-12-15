@@ -5,11 +5,13 @@ const fs = require('fs');
 const { UPLOADS_DIR } = require('./db');
 const { SchedulerWorker } = require('./services/schedulerWorker');
 
+const authRouter = require('./routes/auth');
 const contactsRouter = require('./routes/contacts');
 const templatesRouter = require('./routes/templates');
 const createCampaignsRouter = require('./routes/campaigns');
 const createDashboardRouter = require('./routes/dashboard');
 const createSettingsRouter = require('./routes/settings');
+const { requireAuth, requireRole } = require('./services/auth');
 
 const PORT = Number(process.env.PORT) || 4000;
 const app = express();
@@ -24,16 +26,18 @@ app.use('/uploads', express.static(UPLOADS_DIR));
 const schedulerWorker = new SchedulerWorker(`http://localhost:${PORT}`);
 schedulerWorker.start();
 
-// API Routes
+// Public Auth & Health Routes
 app.get('/api/health', (_, res) => {
   res.json({ ok: true, time: new Date().toISOString(), worker: schedulerWorker.getStatus() });
 });
+app.use('/api/auth', authRouter);
 
-app.use('/api/contacts', contactsRouter);
-app.use('/api/templates', templatesRouter);
-app.use('/api/campaigns', createCampaignsRouter(schedulerWorker));
-app.use('/api/dashboard', createDashboardRouter(schedulerWorker));
-app.use('/api/settings', createSettingsRouter(schedulerWorker));
+// Role-Protected Portal API Routes (Superadmin has full access)
+app.use('/api/contacts', requireAuth, requireRole('superadmin'), contactsRouter);
+app.use('/api/templates', requireAuth, requireRole('superadmin'), templatesRouter);
+app.use('/api/campaigns', requireAuth, requireRole('superadmin'), createCampaignsRouter(schedulerWorker));
+app.use('/api/dashboard', requireAuth, requireRole('superadmin'), createDashboardRouter(schedulerWorker));
+app.use('/api/settings', requireAuth, requireRole('superadmin'), createSettingsRouter(schedulerWorker));
 
 // Serve built frontend in production
 const clientDist = path.join(__dirname, '..', 'client', 'dist');

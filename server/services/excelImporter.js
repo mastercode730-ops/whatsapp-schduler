@@ -160,7 +160,7 @@ function previewExcelFile(filePath, sheetName) {
 function importExcelFile(filePath, options = {}) {
   const {
     sheetName,
-    duplicateMode = 'update', // 'update' | 'skip'
+    duplicateMode = 'skip', // 'skip' (smooth default) | 'update'
     customMapping = null,
     defaultTag = '',
   } = options;

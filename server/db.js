@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
@@ -108,7 +109,66 @@ db.exec(`
     value TEXT NOT NULL,
     updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   );
+
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    full_name TEXT DEFAULT '',
+    role TEXT NOT NULL DEFAULT 'superadmin',
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
 `);
+
+// Seed default Superadmin user if not present
+const existingSuperadmin = db
+  .prepare("SELECT id FROM users WHERE lower(username) = 'superadmin'")
+  .get();
+if (!existingSuperadmin) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync('Mypassword@123', salt, 64).toString('hex');
+  db.prepare(`
+    INSERT INTO users (username, password_hash, full_name, role, status)
+    VALUES ('superadmin', ?, 'Super Administrator', 'superadmin', 'active')
+  `).run(`${salt}:${hash}`);
+}
+
+// Ensure invitation banner image exists in uploads/
+const bundledInviteImg = path.join(__dirname, 'assets', 'chautala-invitation.jpg');
+const targetInviteImg = path.join(UPLOADS_DIR, 'chautala-invitation.jpg');
+if (fs.existsSync(bundledInviteImg) && !fs.existsSync(targetInviteImg)) {
+  fs.copyFileSync(bundledInviteImg, targetInviteImg);
+}
+
+// Ensure the requested Hindi invitation template with image exists
+const inviteTemplateName = 'विशेष आमंत्रण — प्रतिमा अनावरण एवं सर्वधर्म सभा';
+const existingInviteTemplate = db
+  .prepare('SELECT id FROM templates WHERE name = ?')
+  .get(inviteTemplateName);
+
+if (!existingInviteTemplate) {
+  db.prepare(`
+    INSERT INTO templates (
+      name, category, header_type, header_text, media_url, media_name,
+      audio_url, audio_name, body_text, footer_text, buttons_json, link_preview
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    inviteTemplateName,
+    'event',
+    'image',
+    '',
+    '/uploads/chautala-invitation.jpg',
+    'chautala-invitation.jpg',
+    '',
+    '',
+    `🙏 *विशेष आमंत्रण* 🙏\n*चौधरी ओमप्रकाश चौटाला जी की पुण्यतिथि पर प्रतिमा अनावरण एवं सर्वधर्म सभा*\n\nचौधरी ओमप्रकाश चौटाला साहब का जीवन किसान, कमेरे वर्ग, ग्रामीण समाज और हरियाणा के हितों के लिए संघर्ष एवं समर्पण का प्रतीक रहा है। उन्होंने सदैव किसानों, मजदूरों और आमजन की आवाज को मजबूती से उठाया तथा हरियाणा के विकास और जनहित की राजनीति को नई दिशा दी।\n\nउनके विचारों, संघर्ष और जनसेवा के संकल्प को नमन करते हुए उनकी पुण्यतिथि पर आयोजित प्रतिमा अनावरण एवं सर्वधर्म सभा में इनेलो के समस्त कार्यकर्ताओं, पदाधिकारियों, चौधरी साहब की विचारधारा में आस्था रखने वाले साथियों, किसान हितैषियों एवं उन्हें चाहने वाले सभी लोगों को सादर आमंत्रित किया जाता है।\n\n📅 *दिनांक:* 20 दिसंबर 2026 (रविवार)\n⏰ *समय:* प्रातः 11:00 बजे\n📍 *स्थान:* तेजाखेड़ा फार्म हाउस, चौटाला, जिला सिरसा।`,
+    'सादर — चौधरी अभय सिंह चौटाला, राष्ट्रीय अध्यक्ष (इंडियन नेशनल लोकदल)',
+    JSON.stringify([]),
+    0
+  );
+}
 
 // Seed default settings if empty
 const defaultSettings = {

@@ -141,4 +141,11 @@ export interface AppSettings {
   default_rate_limit: string;
 }
 
+export interface AuthUser {
+  id: number;
+  username: string;
+  full_name: string;
+  role: 'superadmin' | string;
+}
+
 export type NavTab = 'dashboard' | 'contacts' | 'templates' | 'scheduler' | 'settings';
