@@ -2,6 +2,7 @@ const express = require('express');
 const { db, getAllSettings, setSetting } = require('../db');
 const { normalizePhone } = require('../services/excelImporter');
 const { sendWhatsAppMessage } = require('../services/whatsappSender');
+const { whatsappQrClient } = require('../services/whatsappQrClient');
 
 function createSettingsRouter(schedulerWorker) {
   const router = express.Router();
@@ -11,7 +12,34 @@ function createSettingsRouter(schedulerWorker) {
     res.json({
       settings,
       worker: schedulerWorker.getStatus(),
+      waQr: whatsappQrClient.getStatus(),
     });
+  });
+
+  // GET /api/settings/wa-qr/status
+  router.get('/wa-qr/status', (_req, res) => {
+    res.json(whatsappQrClient.getStatus());
+  });
+
+  // POST /api/settings/wa-qr/connect
+  router.post('/wa-qr/connect', async (_req, res) => {
+    try {
+      setSetting('provider', 'whatsapp_qr');
+      const status = await whatsappQrClient.connect();
+      res.json(status);
+    } catch (err) {
+      res.status(500).json({ error: err.message || 'Failed to start WhatsApp QR session' });
+    }
+  });
+
+  // POST /api/settings/wa-qr/disconnect
+  router.post('/wa-qr/disconnect', async (_req, res) => {
+    try {
+      const status = await whatsappQrClient.disconnect(true);
+      res.json(status);
+    } catch (err) {
+      res.status(500).json({ error: err.message || 'Failed to disconnect WhatsApp' });
+    }
   });
 
   router.put('/', (req, res) => {
@@ -28,6 +56,10 @@ function createSettingsRouter(schedulerWorker) {
       'simulator_failure_rate',
       'simulator_delay_ms',
       'default_rate_limit',
+      'qr_min_delay_sec',
+      'qr_max_delay_sec',
+      'qr_batch_size',
+      'qr_batch_pause_sec',
     ];
 
     for (const key of allowedKeys) {

@@ -223,8 +223,16 @@ class SchedulerWorker {
       }
 
       const settings = getAllSettings();
+      const isQrMode = settings.provider === 'whatsapp_qr';
       const rateLimit = Math.max(1, Math.min(100, Number(campaign.rate_limit_per_sec) || Number(settings.default_rate_limit) || 10));
       const minIntervalMs = Math.floor(1000 / rateLimit);
+
+      // Anti-ban human-like throttling settings for WhatsApp QR mode
+      const qrMinMs = Math.max(2, Number(settings.qr_min_delay_sec) || 4) * 1000;
+      const qrMaxMs = Math.max(qrMinMs / 1000, Number(settings.qr_max_delay_sec) || 9) * 1000;
+      const qrBatchSize = Math.max(5, Number(settings.qr_batch_size) || 40);
+      const qrBatchPauseMs = Math.max(5, Number(settings.qr_batch_pause_sec) || 30) * 1000;
+      let sentInRun = 0;
 
       const getContact = db.prepare('SELECT * FROM contacts WHERE id = ?');
       const getCampaignStatus = db.prepare('SELECT status FROM campaigns WHERE id = ?');
@@ -273,8 +281,18 @@ class SchedulerWorker {
           incFailed.run(err.message || 'Send failed', campaignId);
         }
 
+        sentInRun++;
         const elapsed = Date.now() - startTs;
-        if (elapsed < minIntervalMs) {
+        if (isQrMode) {
+          // Randomized human-like gap + periodic batch cooldown for anti-ban safety
+          let waitMs = Math.floor(qrMinMs + Math.random() * (qrMaxMs - qrMinMs));
+          if (sentInRun > 0 && sentInRun % qrBatchSize === 0) {
+            waitMs += qrBatchPauseMs;
+          }
+          if (waitMs > elapsed) {
+            await new Promise((r) => setTimeout(r, waitMs - elapsed));
+          }
+        } else if (elapsed < minIntervalMs) {
           await new Promise((r) => setTimeout(r, minIntervalMs - elapsed));
         }
       }

@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { UPLOADS_DIR } = require('./db');
 const { SchedulerWorker } = require('./services/schedulerWorker');
+const { whatsappQrClient } = require('./services/whatsappQrClient');
 
 const authRouter = require('./routes/auth');
 const contactsRouter = require('./routes/contacts');
@@ -25,6 +26,7 @@ app.use('/uploads', express.static(UPLOADS_DIR));
 
 const schedulerWorker = new SchedulerWorker(`http://localhost:${PORT}`);
 schedulerWorker.start();
+whatsappQrClient.autoResumeIfAuthenticated();
 
 // Public Auth & Health Routes
 app.get('/api/health', (_, res) => {

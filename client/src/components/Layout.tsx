@@ -40,7 +40,9 @@ export const Layout: React.FC<LayoutProps> = ({
   children,
 }) => {
   const providerLabel =
-    provider === 'meta_cloud'
+    provider === 'whatsapp_qr'
+      ? 'WhatsApp QR'
+      : provider === 'meta_cloud'
       ? 'Meta Cloud API'
       : provider === 'webhook'
       ? 'Custom Webhook'

@@ -213,9 +213,18 @@ export const api = {
     }>(`/api/campaigns/${id}/logs?${qs.toString()}`);
   },
 
-  // Settings
+  // Settings & WhatsApp QR
   getSettings: () =>
-    request<{ settings: import('../types').AppSettings; worker: any }>('/api/settings'),
+    request<{
+      settings: import('../types').AppSettings;
+      worker: any;
+      waQr?: import('../types').WaQrStatus;
+    }>('/api/settings'),
+  getWaQrStatus: () => request<import('../types').WaQrStatus>('/api/settings/wa-qr/status'),
+  connectWaQr: () =>
+    request<import('../types').WaQrStatus>('/api/settings/wa-qr/connect', { method: 'POST' }),
+  disconnectWaQr: () =>
+    request<import('../types').WaQrStatus>('/api/settings/wa-qr/disconnect', { method: 'POST' }),
   updateSettings: (payload: Partial<import('../types').AppSettings>) =>
     request<{ settings: import('../types').AppSettings; success: boolean }>('/api/settings', {
       method: 'PUT',

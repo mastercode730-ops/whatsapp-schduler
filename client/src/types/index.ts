@@ -127,8 +127,18 @@ export interface DashboardData {
   dailyStats: { day: string; sent: number; failed: number }[];
 }
 
+export interface WaQrStatus {
+  status: 'disconnected' | 'connecting' | 'qr_ready' | 'connected';
+  qrDataUrl: string;
+  connectedPhone: string;
+  connectedName: string;
+  connectedAt: string;
+  lastError: string;
+  hasSavedSession: boolean;
+}
+
 export interface AppSettings {
-  provider: 'simulator' | 'meta_cloud' | 'webhook';
+  provider: 'whatsapp_qr' | 'simulator' | 'meta_cloud' | 'webhook';
   default_country_code: string;
   meta_phone_number_id: string;
   meta_business_account_id: string;
@@ -139,6 +149,10 @@ export interface AppSettings {
   simulator_failure_rate: string;
   simulator_delay_ms: string;
   default_rate_limit: string;
+  qr_min_delay_sec: string;
+  qr_max_delay_sec: string;
+  qr_batch_size: string;
+  qr_batch_pause_sec: string;
 }
 
 export interface AuthUser {

@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { whatsappQrClient } = require('./whatsappQrClient');
 
 function interpolateText(text, contact) {
   if (!text) return '';
@@ -244,7 +245,9 @@ async function sendWhatsAppMessage({ template, contact, settings, baseUrl }) {
   const provider = settings.provider || 'simulator';
 
   let result;
-  if (provider === 'meta_cloud') {
+  if (provider === 'whatsapp_qr') {
+    result = await whatsappQrClient.sendMessage(contact.phone, rendered, template);
+  } else if (provider === 'meta_cloud') {
     result = await sendViaMetaCloud(rendered, contact, settings);
   } else if (provider === 'webhook') {
     result = await sendViaWebhook(rendered, contact, settings);

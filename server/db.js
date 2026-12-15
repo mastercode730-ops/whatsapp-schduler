@@ -183,6 +183,10 @@ const defaultSettings = {
   simulator_failure_rate: '0',
   simulator_delay_ms: '60',
   default_rate_limit: '10',
+  qr_min_delay_sec: '4',
+  qr_max_delay_sec: '9',
+  qr_batch_size: '40',
+  qr_batch_pause_sec: '30',
 };
 
 const insertSetting = db.prepare(
