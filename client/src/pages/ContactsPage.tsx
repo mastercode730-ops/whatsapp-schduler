@@ -126,7 +126,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onOpenImport, refres
     if (assembly) qs.set('assembly', assembly);
     if (wing) qs.set('wing', wing);
     if (status) qs.set('status', status);
-    return `/api/contacts/export?${qs.toString()}`;
+    return `./api/contacts/export?${qs.toString()}`;
   };
 
   const clearFilters = () => {

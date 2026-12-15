@@ -12,6 +12,7 @@ import {
   Battery,
 } from 'lucide-react';
 import { MessageTemplate } from '../types';
+import { resolveAppUrl } from '../lib/api';
 
 interface WhatsAppPreviewProps {
   template: Partial<MessageTemplate>;
@@ -170,7 +171,7 @@ export const WhatsAppPreview: React.FC<WhatsAppPreviewProps> = ({
               <div className="bg-slate-100">
                 {template.media_url ? (
                   <img
-                    src={template.media_url}
+                    src={resolveAppUrl(template.media_url)}
                     alt="Header"
                     className="w-full max-h-44 object-cover"
                   />
@@ -210,7 +211,7 @@ export const WhatsAppPreview: React.FC<WhatsAppPreviewProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   {template.media_url ? (
-                    <audio controls src={template.media_url} className="w-full h-7" />
+                    <audio controls src={resolveAppUrl(template.media_url)} className="w-full h-7" />
                   ) : (
                     <div className="text-xs text-emerald-800 font-medium">Audio Message</div>
                   )}
@@ -274,7 +275,7 @@ export const WhatsAppPreview: React.FC<WhatsAppPreviewProps> = ({
                   {template.audio_name || 'Voice Note'}
                 </div>
               </div>
-              <audio controls src={template.audio_url} className="w-full h-8" />
+              <audio controls src={resolveAppUrl(template.audio_url)} className="w-full h-8" />
             </div>
           )}
 
